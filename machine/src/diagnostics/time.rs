@@ -81,3 +81,48 @@ pub fn observe_unix_recovery(
         )
     })
 }
+
+/// Observe international temporal representation.
+/// The underlying derivation is unchanged.
+#[cfg(feature = "human-localization")]
+pub fn observe_localization(
+    instant: Instant,
+    calendar: crate::derivation::time::resolution::calendar::CalendarKind,
+    timezone: &str,
+    locale: &str,
+    length: crate::derivation::time::resolution::localization::RepresentationLength,
+) -> (
+    Result<
+        crate::derivation::time::resolution::localization::LocalizedTime,
+        crate::derivation::time::resolution::localization::LocalizationError,
+    >,
+    ResolutionDiagnostics,
+) {
+    observe(|| {
+        crate::derivation::time::resolution::localization::localize_instant(
+            instant,
+            calendar,
+            timezone,
+            locale,
+            length,
+        )
+    })
+}
+
+/// Observe verification without changing the claim,
+/// canonical coordinate or mathematical verdict.
+#[cfg(feature = "human-localization")]
+pub fn observe_localized_verification(
+    instant: Instant,
+    claimed: &crate::derivation::time::resolution::localization::LocalizedTime,
+) -> (
+    crate::verification::Verdict,
+    ResolutionDiagnostics,
+) {
+    observe(|| {
+        crate::verification::time::verify_localized_time(
+            instant,
+            claimed,
+        )
+    })
+}

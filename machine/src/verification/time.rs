@@ -59,3 +59,88 @@ pub fn verify_unix_recovery(
         Err(error) => evaluate_error(error),
     }
 }
+
+/// Verify an exact UTC clock-to-coordinate claim.
+pub fn verify_utc_clock_coordinate(
+    clock: crate::derivation::time::resolution::utc::UtcClockTime,
+    claimed: Instant,
+) -> Verdict {
+    use crate::derivation::time::resolution::utc::{
+        resolve_utc_clock,
+        UtcError,
+    };
+
+    match resolve_utc_clock(clock) {
+        Ok(resolved) => compare(
+            Some(&resolved),
+            Some(&claimed),
+        ),
+
+        Err(UtcError::Resolution(error)) =>
+            evaluate_error(error),
+
+        Err(UtcError::InvalidNanosecondOfDay) =>
+            Verdict::InvalidInput,
+    }
+}
+
+#[cfg(feature = "human-localization")]
+fn evaluate_localization_error(
+    error: crate::derivation::time::resolution::localization::LocalizationError,
+) -> Verdict {
+    use crate::derivation::time::resolution::{
+        localization::LocalizationError as L,
+        calendar::CalendarError as C,
+        civil::CivilError as Z,
+        utc::UtcError as U,
+    };
+
+    match error {
+        L::Civil(Z::Utc(U::Resolution(error))) |
+        L::Civil(Z::Calendar(C::Utc(U::Resolution(error)))) |
+        L::Calendar(C::Utc(U::Resolution(error))) => {
+            evaluate_error(error)
+        }
+
+        L::WeekDataUnavailable |
+        L::FormatterUnavailable |
+        L::Calendar(C::OutsideCalendarRange) |
+        L::Civil(Z::OutsideCivilRange) |
+        L::Civil(Z::Calendar(C::OutsideCalendarRange)) => {
+            Verdict::InsufficientEvidence
+        }
+
+        _ => Verdict::InvalidInput,
+    }
+}
+
+/// Independently recompute a complete temporal
+/// representation from the supplied canonical Instant.
+///
+/// Verifies the claimed representation under its
+/// stated calendar, timezone and locale configuration.
+/// Does not authenticate an external clock or emitter.
+#[cfg(feature = "human-localization")]
+pub fn verify_localized_time(
+    instant: Instant,
+    claimed: &crate::derivation::time::resolution::localization::LocalizedTime,
+) -> Verdict {
+    use crate::derivation::time::resolution::localization::{
+        localize_instant,
+    };
+
+    match localize_instant(
+        instant,
+        claimed.civil.clock.date.calendar,
+        &claimed.civil.timezone,
+        &claimed.locale,
+        claimed.length,
+    ) {
+        Ok(resolved) => compare(
+            Some(&resolved),
+            Some(claimed),
+        ),
+
+        Err(error) => evaluate_localization_error(error),
+    }
+}

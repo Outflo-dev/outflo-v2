@@ -8,47 +8,28 @@
 // IERS Bulletin C 72 — July 6, 2026
 // https://datacenter.iers.org/data/html/bulletinc-072.html
 //
-// Initial coverage: 1972 through 2026.
+// Reference coverage is owned by reference.rs.
 
 use super::ResolutionError;
 
-const UNIX_EPOCH_MJD: i64 = 40_587;
+mod reference;
+
+pub use reference::{
+    COVERAGE_START_MS,
+    COVERAGE_END_MS,
+    UTC_REFERENCE_VERSION,
+};
+
+use reference::{
+    CORRECTIONS,
+    HISTORICAL_CORRECTIONS,
+};
+
+pub(super) const UNIX_EPOCH_MJD: i64 = 40_587;
 const MILLISECONDS_PER_DAY: i64 = 86_400_000;
 
-pub const COVERAGE_START_MS: i64 = 63_072_000_000;
-pub const COVERAGE_END_MS: i64 = 1_798_761_600_000;
 
 // Effective Modified Julian Date, TAI minus UTC seconds.
-const CORRECTIONS: &[(i64, i64)] = &[
-    (41_317, 10),
-    (41_499, 11),
-    (41_683, 12),
-    (42_048, 13),
-    (42_413, 14),
-    (42_778, 15),
-    (43_144, 16),
-    (43_509, 17),
-    (43_874, 18),
-    (44_239, 19),
-    (44_786, 20),
-    (45_151, 21),
-    (45_516, 22),
-    (46_247, 23),
-    (47_161, 24),
-    (47_892, 25),
-    (48_257, 26),
-    (48_804, 27),
-    (49_169, 28),
-    (49_534, 29),
-    (50_083, 30),
-    (50_630, 31),
-    (51_179, 32),
-    (53_736, 33),
-    (54_832, 34),
-    (56_109, 35),
-    (57_204, 36),
-    (57_754, 37),
-];
 
 pub fn tai_minus_utc_seconds(
     unix_ms: i64,
@@ -120,4 +101,177 @@ mod tests {
             Err(ResolutionError::BeyondConfirmedCoverage)
         );
     }
+}
+
+// Shared scientific reference and nominal time conversion.
+
+const UNIX_TO_TAI_REFERENCE_SECONDS: i128 = 378_691_200;
+
+pub(super) const FIRST_MODERN_UTC_MJD: i64 =
+    UNIX_EPOCH_MJD
+    + COVERAGE_START_MS / MILLISECONDS_PER_DAY;
+
+pub(super) const END_UTC_MJD: i64 =
+    UNIX_EPOCH_MJD
+    + COVERAGE_END_MS / MILLISECONDS_PER_DAY;
+
+pub(super) fn tai_nanoseconds_for_nominal_unix_ms(
+    unix_ms: i64,
+    correction: i64,
+) -> i128 {
+    i128::from(unix_ms) * 1_000_000
+        + (
+            UNIX_TO_TAI_REFERENCE_SECONDS
+            + i128::from(correction)
+        ) * 1_000_000_000
+}
+
+/// Resolve a UTC midnight, including the exclusive
+/// coverage boundary needed to determine day length.
+pub(super) fn tai_at_utc_midnight(
+    mjd: i64,
+) -> Result<i128, ResolutionError> {
+    if mjd < FIRST_UTC_MJD {
+        return Err(ResolutionError::BeforeSupportedHistory);
+    }
+
+    if mjd > END_UTC_MJD {
+        return Err(ResolutionError::BeyondConfirmedCoverage);
+    }
+
+    let unix_ms =
+        (mjd - UNIX_EPOCH_MJD) * MILLISECONDS_PER_DAY;
+
+    if mjd < FIRST_MODERN_UTC_MJD {
+        let correction_ns =
+            historical_midnight_correction_nanoseconds(mjd)?;
+
+        return Ok(
+            tai_nanoseconds_for_nominal_unix_ms(unix_ms, 0)
+            + i128::from(correction_ns)
+        );
+    }
+
+    // The versioned reference supplies the correction
+    // at the exclusive coverage boundary.
+    let correction = tai_minus_utc_seconds(
+        unix_ms.min(COVERAGE_END_MS - 1)
+    )?;
+
+    Ok(tai_nanoseconds_for_nominal_unix_ms(
+        unix_ms,
+        correction,
+    ))
+}
+
+// Historical UTC reference data.
+//
+// 1961 onward:
+// https://maia.usno.navy.mil/ser7/tai-utc.dat
+//
+// 1960 reference extension:
+// ERFA eraDat, citing the 1992 Explanatory Supplement,
+// section 2.58.1, page 87.
+//
+// https://github.com/liberfa/erfa/blob/master/src/dat.c
+//
+// Reference coefficients are represented as integer
+// nanoseconds, not floating-point seconds.
+
+pub(super) const FIRST_UTC_MJD: i64 = 36_934;
+
+// Effective MJD, base offset in nanoseconds,
+// reference MJD, drift in nanoseconds per nominal day.
+
+
+/// Historical TAI minus UTC at UTC midnight.
+///
+/// Exact evaluation of the published reference model.
+/// Does not imply that historical clocks possessed
+/// nanosecond observational accuracy.
+pub fn historical_midnight_correction_nanoseconds(
+    mjd: i64,
+) -> Result<i64, ResolutionError> {
+    if mjd < FIRST_UTC_MJD {
+        return Err(ResolutionError::BeforeSupportedHistory);
+    }
+
+    if mjd >= FIRST_MODERN_UTC_MJD {
+        return Err(ResolutionError::BeyondConfirmedCoverage);
+    }
+
+    let position = HISTORICAL_CORRECTIONS.partition_point(
+        |&(effective, _, _, _)| effective <= mjd
+    );
+
+    let (_, base, reference, drift) =
+        HISTORICAL_CORRECTIONS[position - 1];
+
+    Ok(base + (mjd - reference) * drift)
+}
+
+#[cfg(test)]
+mod historical_reference_tests {
+    use super::*;
+
+    #[test]
+    fn resolves_historical_reference_midnights() {
+        let cases = [
+            (36_934, 943_482_000),
+            (37_300, 1_422_818_000),
+            (37_665, 1_845_858_000),
+            (39_126, 4_313_170_000),
+            (40_587, 8_000_082_000),
+        ];
+
+        for (mjd, expected) in cases {
+            assert_eq!(
+                historical_midnight_correction_nanoseconds(mjd),
+                Ok(expected)
+            );
+        }
+    }
+
+    #[test]
+    fn preserves_historical_reference_boundaries() {
+        assert_eq!(
+            historical_midnight_correction_nanoseconds(
+                FIRST_UTC_MJD - 1
+            ),
+            Err(ResolutionError::BeforeSupportedHistory)
+        );
+
+        assert_eq!(
+            historical_midnight_correction_nanoseconds(
+                FIRST_MODERN_UTC_MJD
+            ),
+            Err(ResolutionError::BeyondConfirmedCoverage)
+        );
+    }
+}
+
+/// Historical rate correction per nominal UTC day.
+///
+/// Modern UTC has no rate correction relative to TAI.
+/// Leap-second adjustments are handled by day boundaries.
+pub(super) fn utc_clock_drift_nanoseconds_per_day(
+    mjd: i64,
+) -> Result<u64, ResolutionError> {
+    if mjd < FIRST_UTC_MJD {
+        return Err(ResolutionError::BeforeSupportedHistory);
+    }
+
+    if mjd >= END_UTC_MJD {
+        return Err(ResolutionError::BeyondConfirmedCoverage);
+    }
+
+    if mjd >= FIRST_MODERN_UTC_MJD {
+        return Ok(0);
+    }
+
+    let position = HISTORICAL_CORRECTIONS.partition_point(
+        |&(effective, _, _, _)| effective <= mjd
+    );
+
+    Ok(HISTORICAL_CORRECTIONS[position - 1].3 as u64)
 }

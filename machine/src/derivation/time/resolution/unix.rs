@@ -8,23 +8,16 @@ use super::ResolutionError;
 use super::utc_tai::tai_minus_utc_seconds;
 use super::super::{Instant, resolve_si_nanoseconds};
 
-const UNIX_TO_TAI_REFERENCE_SECONDS: i128 = 378_691_200;
-const NANOSECONDS_PER_SECOND: i128 = 1_000_000_000;
-const NANOSECONDS_PER_MILLISECOND: i128 = 1_000_000;
 
 pub fn unix_milliseconds_to_tai_nanoseconds(
     unix_ms: i64,
 ) -> Result<i128, ResolutionError> {
-    let correction =
-        i128::from(tai_minus_utc_seconds(unix_ms)?);
+    let correction = tai_minus_utc_seconds(unix_ms)?;
 
-    let epoch_and_correction =
-        UNIX_TO_TAI_REFERENCE_SECONDS + correction;
-
-    Ok(
-        i128::from(unix_ms) * NANOSECONDS_PER_MILLISECOND
-        + epoch_and_correction * NANOSECONDS_PER_SECOND
-    )
+    Ok(super::utc_tai::tai_nanoseconds_for_nominal_unix_ms(
+        unix_ms,
+        correction,
+    ))
 }
 
 pub fn resolve_unix_milliseconds(
