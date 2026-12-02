@@ -328,3 +328,12 @@ pub fn project_calendar_clock_nearest_nanosecond(
 }
 
 pub mod arithmetic;
+
+pub use arithmetic::{
+    CalendarComponent,
+    CalendarDifference,
+    CalendarDifferenceError,
+    CALENDAR_DIFFERENCE_UNITS,
+    apply_calendar_components,
+    calendar_difference,
+};

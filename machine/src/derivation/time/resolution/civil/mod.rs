@@ -321,3 +321,139 @@ pub fn resolve_civil_clock(
         }
     })
 }
+
+/// Reference-derived displacement of nonexistent
+/// civil clock readings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CivilGap {
+    pub backward: Instant,
+    pub forward: Instant,
+    pub nominal_seconds: u32,
+}
+
+pub fn resolve_civil_gap(
+    clock: CivilClockTime,
+    timezone_name: &str,
+) -> Result<Option<CivilGap>, CivilError> {
+    let zone = timezone(timezone_name)?;
+    let local = local_datetime(clock)?;
+
+    // Missing inserted seconds are not timezone gaps.
+    if clock.inserted_second {
+        return Ok(None);
+    }
+
+    let earlier = zone.to_ambiguous_timestamp(local)
+        .earlier()
+        .map_err(|_| CivilError::OutsideCivilRange)?;
+
+    let later = zone.to_ambiguous_timestamp(local)
+        .later()
+        .map_err(|_| CivilError::OutsideCivilRange)?;
+
+    // A gap must displace the requested reading
+    // in both directions.
+    if earlier == later
+        || zone.to_datetime(earlier) >= local
+        || zone.to_datetime(later) <= local
+    {
+        return Ok(None);
+    }
+
+    let displacement =
+        later.as_nanosecond() - earlier.as_nanosecond();
+
+    let second = i128::from(SECOND_NS);
+
+    if displacement <= 0 || displacement % second != 0 {
+        return Err(CivilError::OutsideCivilRange);
+    }
+
+    let nominal_seconds =
+        u32::try_from(displacement / second)
+            .map_err(|_| CivilError::OutsideCivilRange)?;
+
+    let Some(backward) =
+        resolve_nominal_timestamp(earlier, false)?
+    else {
+        return Ok(None);
+    };
+
+    let Some(forward) =
+        resolve_nominal_timestamp(later, false)?
+    else {
+        return Ok(None);
+    };
+
+    Ok(Some(CivilGap {
+        backward,
+        forward,
+        nominal_seconds,
+    }))
+}
+
+mod window;
+
+pub use window::{
+    CivilWindow,
+    WindowError,
+    civil_day_window,
+    civil_period_window,
+};
+
+pub use window::{
+    CivilPeriodKind,
+    civil_calendar_window,
+    civil_calendar_window_at,
+};
+
+/// Conservative intended-date envelope for canonical
+/// window membership.
+///
+/// Offset bounds belong to the timezone implementation.
+/// Additional padding accommodates UTC clock adjustments
+/// and nearest-nanosecond boundary projection.
+///
+/// This discovers candidates, not exact membership.
+pub(crate) fn civil_candidate_day_bounds(
+    first: Instant,
+    last: Instant,
+) -> Result<(i64, i64), CivilError> {
+    use jiff::tz::Offset;
+
+    if first > last {
+        return Err(CivilError::OutsideCivilRange);
+    }
+
+    let first =
+        project_utc_clock_nearest_nanosecond(first)?;
+
+    let last =
+        project_utc_clock_nearest_nanosecond(last)?;
+
+    let maximum_offset = i64::from(
+        Offset::MAX.seconds()
+    ).abs().max(
+        i64::from(Offset::MIN.seconds()).abs()
+    );
+
+    let day_seconds =
+        (DAY_NS / SECOND_NS) as i64;
+
+    let padding =
+        maximum_offset / day_seconds
+        + i64::from(
+            maximum_offset % day_seconds != 0
+        )
+        + 1;
+
+    let lower = first.mjd.min(last.mjd)
+        .checked_sub(padding)
+        .ok_or(CivilError::OutsideCivilRange)?;
+
+    let upper = first.mjd.max(last.mjd)
+        .checked_add(padding)
+        .ok_or(CivilError::OutsideCivilRange)?;
+
+    Ok((lower, upper))
+}

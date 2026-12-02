@@ -249,3 +249,14 @@ pub fn resolve_iso_week_date(
 
     Ok(date)
 }
+
+mod difference;
+
+pub use difference::{
+    CalendarComponent,
+    CalendarDifference,
+    CalendarDifferenceError,
+    CALENDAR_DIFFERENCE_UNITS,
+    apply_calendar_components,
+    calendar_difference,
+};

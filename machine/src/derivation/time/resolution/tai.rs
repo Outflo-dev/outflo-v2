@@ -49,37 +49,13 @@ impl TaiNanosecondProjection {
 pub fn project_tai_nanoseconds(
     instant: Instant,
 ) -> TaiNanosecondProjection {
-    let (span_seconds, denominator) = quantum();
-
-    let span_ns = span_seconds * 1_000_000_000;
-
-    debug_assert!(denominator.is_power_of_two());
-    debug_assert!(span_ns < denominator);
-
-    let shift = denominator.trailing_zeros();
-    let mask = denominator - 1;
-
+    let denominator = quantum().1;
     let coordinate = instant.coordinate();
-    let magnitude = coordinate.unsigned_abs();
 
-    let mut quotient = 0u128;
-    let mut remainder = 0u128;
-
-    for bit in (0..i128::BITS).rev() {
-        let doubled = remainder << 1;
-
-        quotient = (quotient << 1)
-            + (doubled >> shift);
-
-        remainder = doubled & mask;
-
-        if magnitude & (1u128 << bit) != 0 {
-            let sum = remainder + span_ns;
-
-            quotient += sum >> shift;
-            remainder = sum & mask;
-        }
-    }
+    let (quotient, remainder) =
+        super::super::scale::project_magnitude(
+            coordinate.unsigned_abs()
+        );
 
     let whole = quotient as i128;
 
