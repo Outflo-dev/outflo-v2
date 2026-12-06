@@ -1,9 +1,8 @@
 // OUTFLŌ — THE MACHINE
-// Owner: Binary persistence
+// Owner: Historical binary decoding
 
-use crate::emission::Emission;
-use std::fs::{File, OpenOptions};
-use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::fs::File;
+use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 
 const HEADER_BYTES: u64 = 16;
@@ -90,31 +89,10 @@ fn read_bytes(
 }
 
 impl BinaryPersistence {
-    pub(crate) fn logical_len(&self) -> io::Result<u64> {
-        Ok(self.file.metadata()?.len())
-    }
-
-    pub fn create(path: impl AsRef<Path>) -> io::Result<Self> {
-        let file = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create_new(true)
-            .open(path)?;
-
-        Ok(Self {
-            file,
-            next_identity: 1,
-            healthy: true,
-        })
-    }
-
     /// Reopen existing storage without modifying its contents.
     /// Refuse incomplete or structurally invalid records.
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
-        let mut file = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(path)?;
+        let mut file = File::open(path)?;
 
         let end = file.metadata()?.len();
         let mut next_identity = 1u64;
@@ -213,55 +191,4 @@ impl BinaryPersistence {
         Err(invalid("Expected Emission missing"))
     }
 
-    pub(crate) fn persist(
-        &mut self,
-        emission: &Emission<'_>,
-    ) -> io::Result<()> {
-        let identity = self.next_identity()?;
-
-        if emission.identity() != identity {
-            return Err(io::Error::other(
-                "Unexpected Emission identity",
-            ));
-        }
-
-        let next = identity.checked_add(1)
-            .ok_or_else(|| io::Error::other(
-                "Identity capacity exhausted",
-            ))?;
-
-        let provenance_length =
-            u32::try_from(emission.provenance().len())
-                .map_err(io::Error::other)?;
-
-        let information_length =
-            u32::try_from(emission.information().len())
-                .map_err(io::Error::other)?;
-
-        self.healthy = false;
-
-        // Retrieval may have moved the file cursor.
-        // Always append at the physical end.
-        self.file.seek(SeekFrom::End(0))?;
-
-        self.file.write_all(&identity.to_le_bytes())?;
-
-        self.file.write_all(
-            &provenance_length.to_le_bytes()
-        )?;
-
-        self.file.write_all(
-            &information_length.to_le_bytes()
-        )?;
-
-        self.file.write_all(emission.provenance())?;
-        self.file.write_all(emission.information())?;
-
-        self.file.sync_all()?;
-
-        self.next_identity = next;
-        self.healthy = true;
-
-        Ok(())
-    }
 }

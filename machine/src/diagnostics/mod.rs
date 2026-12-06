@@ -12,7 +12,7 @@ pub use resources::{
 
 use crate::acceptance::accept_bytes;
 use crate::admission::admit_authorized;
-use crate::persistence::binary::BinaryPersistence;
+use crate::persistence::referenced::ReferenceLog;
 
 use std::io;
 use std::time::{Duration, Instant};
@@ -52,7 +52,7 @@ impl AdmissionDiagnostics {
 pub fn observe_admission(
     information: &[u8],
     provenance: &[u8],
-    persistence: &mut BinaryPersistence,
+    persistence: &mut ReferenceLog,
 ) -> (io::Result<u64>, AdmissionDiagnostics) {
     let total_start = Instant::now();
 
@@ -70,8 +70,9 @@ pub fn observe_admission(
     let result = admit_authorized(
         accepted,
         provenance,
+        &[],
         persistence,
-    );
+    ).map(|(identity, _, _)| identity);
 
     let admission_elapsed = admission_start.elapsed();
 
@@ -97,3 +98,5 @@ pub fn observe_admission(
 }
 
 pub mod time;
+
+pub mod redundancy;

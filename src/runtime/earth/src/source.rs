@@ -5,22 +5,20 @@ use std::io;
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const SOURCE: &str =
-    "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_hour.geojson";
 
 pub struct SourceInformation {
     pub information: Vec<u8>,
     pub provenance: Vec<u8>,
 }
 
-pub fn receive() -> io::Result<SourceInformation> {
+pub fn receive(source: &str) -> io::Result<SourceInformation> {
     let response = Command::new("curl.exe")
         .args([
             "--fail",
             "--silent",
             "--show-error",
             "--max-time", "30",
-            SOURCE,
+            source,
         ])
         .output()?;
 
@@ -37,7 +35,7 @@ pub fn receive() -> io::Result<SourceInformation> {
         .as_millis();
 
     let provenance = format!(
-        "source={SOURCE}\ncapture_completed_unix_ms={unix_ms}\n"
+        "source={source}\ncapture_completed_unix_ms={unix_ms}\n"
     ).into_bytes();
 
     Ok(SourceInformation {

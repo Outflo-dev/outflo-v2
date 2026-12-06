@@ -1,7 +1,7 @@
 use outflo::acceptance::accept_bytes;
 use outflo::admission::admit_authorized;
 use outflo::derivation::time::Instant;
-use outflo::persistence::binary::BinaryPersistence;
+use outflo::persistence::referenced::ReferenceLog;
 
 use outflo::verification::{
     Verdict,
@@ -26,22 +26,23 @@ fn verifies_persisted_emission_against_reference() {
     let information = [0x00, 0xFF, 0x80, 0x55];
     let provenance = b"earth";
 
-    let mut store = BinaryPersistence::create(&path).unwrap();
+    let mut store = ReferenceLog::create(&path).unwrap();
 
     let identity = admit_authorized(
         accept_bytes(&information),
         provenance,
+        &[],
         &mut store,
-    ).unwrap();
+    ).unwrap().0;
 
     drop(store);
 
     let before = fs::read(&path).unwrap();
 
-    let mut store = BinaryPersistence::open(&path).unwrap();
+    let mut store = ReferenceLog::open(&path, 1024).unwrap();
 
     let (recovered_provenance, recovered_information) =
-        store.read_emission(identity, 1024)
+        store.read_indexed(identity, 1024)
             .unwrap()
             .unwrap();
 

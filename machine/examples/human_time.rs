@@ -23,7 +23,7 @@ fn main() {
 
     use outflo::acceptance::accept_bytes;
     use outflo::admission::admit_authorized;
-    use outflo::persistence::binary::BinaryPersistence;
+    use outflo::persistence::referenced::ReferenceLog;
 
     use outflo::derivation::time::resolution::{
         calendar::*,
@@ -83,14 +83,15 @@ fn main() {
     // Acceptance, admission and persistence.
     let identity = {
         let mut persistence =
-            BinaryPersistence::create(&path)
+            ReferenceLog::create(std::path::Path::new(&path))
                 .unwrap();
 
         admit_authorized(
             accept_bytes(&original_bytes),
             provenance,
+            &[],
             &mut persistence,
-        ).unwrap()
+        ).unwrap().0
     };
 
     println!("\n=== PERSISTED EMISSION ===");
@@ -98,10 +99,10 @@ fn main() {
 
     // Close and reopen before derivation.
     let mut persistence =
-        BinaryPersistence::open(&path).unwrap();
+        ReferenceLog::open(std::path::Path::new(&path), 4096).unwrap();
 
     let (stored_provenance, stored_information) =
-        persistence.read_emission(identity, 4096)
+        persistence.read_indexed(identity, 4096)
             .unwrap()
             .expect("Persisted emission missing");
 
@@ -299,7 +300,7 @@ fn main() {
     // Derivation and verification must not modify
     // the admitted source information.
     let (final_provenance, final_information) =
-        persistence.read_emission(identity, 4096)
+        persistence.read_indexed(identity, 4096)
             .unwrap()
             .unwrap();
 

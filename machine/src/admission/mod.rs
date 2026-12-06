@@ -3,7 +3,6 @@
 
 use crate::acceptance::AcceptedBytes;
 use crate::emission::Emission;
-use crate::persistence::binary::BinaryPersistence;
 use std::io;
 
 /// Admit information already authorized by the caller.
@@ -11,24 +10,25 @@ use std::io;
 pub fn admit_authorized(
     accepted: AcceptedBytes<'_>,
     provenance: &[u8],
-    persistence: &mut BinaryPersistence,
-) -> io::Result<u64> {
+    parts: &[&[u8]],
+    persistence: &mut crate::persistence::referenced::ReferenceLog,
+) -> io::Result<(u64, usize, usize)> {
     let identity = persistence.next_identity()?;
-
     let emission = Emission::new(
         identity,
         provenance,
         accepted.as_bytes(),
     );
 
-    persistence.persist(&emission)?;
+    let (count, repeated) = persistence.persist(&emission, parts)?;
 
-    Ok(identity)
+    Ok((identity, count, repeated))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::persistence::referenced::ReferenceLog;
     use crate::acceptance::accept_bytes;
     use std::fs;
 
@@ -39,21 +39,23 @@ mod tests {
         );
 
         let mut persistence =
-            BinaryPersistence::create(&path).unwrap();
+            ReferenceLog::create(&path).unwrap();
 
         let source = [0x00, 0xFF, 0x80, 0xAA];
 
         let first = admit_authorized(
             accept_bytes(&source),
             b"earth",
+            &[],
             &mut persistence,
-        ).unwrap();
+        ).unwrap().0;
 
         let second = admit_authorized(
             accept_bytes(&[0x55, 0x00]),
             b"machine",
+            &[],
             &mut persistence,
-        ).unwrap();
+        ).unwrap().0;
 
         assert_eq!(first, 1);
         assert_eq!(second, 2);
@@ -63,28 +65,26 @@ mod tests {
         // Independent file readback.
         let recovered = fs::read(&path).unwrap();
 
-        let expected: &[u8] = &[
-            // Emission 1
-            1, 0, 0, 0, 0, 0, 0, 0,
-            5, 0, 0, 0,
-            4, 0, 0, 0,
-            b'e', b'a', b'r', b't', b'h',
-            0x00, 0xFF, 0x80, 0xAA,
+        assert_eq!(&recovered[..4], b"OFL2");
+        assert_eq!(recovered.len(), 80);
 
-            // Emission 2
-            2, 0, 0, 0, 0, 0, 0, 0,
-            7, 0, 0, 0,
-            2, 0, 0, 0,
-            b'm', b'a', b'c', b'h', b'i', b'n', b'e',
-            0x55, 0x00,
-        ];
+        let first = crate::persistence::referenced::read_emission(
+            &path, 1, 1024
+        ).unwrap().unwrap();
 
-        assert_eq!(recovered.as_slice(), expected);
-        assert_eq!(recovered.len(), 50);
+        let second = crate::persistence::referenced::read_emission(
+            &path, 2, 1024
+        ).unwrap().unwrap();
+
+        assert_eq!(first.0, b"earth");
+        assert_eq!(first.1, source);
+        assert_eq!(second.0, b"machine");
+        assert_eq!(second.1, [0x55, 0x00]);
 
         // Existing persistence cannot be overwritten.
-        assert!(BinaryPersistence::create(&path).is_err());
+        assert!(ReferenceLog::create(&path).is_err());
 
         fs::remove_file(&path).unwrap();
     }
 }
+

@@ -4,7 +4,7 @@ use outflo::diagnostics::{
     observe_admission,
     process_resources,
 };
-use outflo::persistence::binary::BinaryPersistence;
+use outflo::persistence::referenced::ReferenceLog;
 
 use std::fs;
 use std::path::Path;
@@ -13,7 +13,7 @@ use std::time::Instant;
 const COUNT: usize = 16;
 
 fn execute(path: &Path, enabled: bool) -> Vec<u8> {
-    let mut store = BinaryPersistence::create(path).unwrap();
+    let mut store = ReferenceLog::create(path).unwrap();
     let mut last_report = None;
 
     let before = process_resources();
@@ -32,7 +32,7 @@ fn execute(path: &Path, enabled: bool) -> Vec<u8> {
 
             assert_eq!(report.information_bytes, 3);
             assert_eq!(report.provenance_bytes, 5);
-            assert_eq!(report.logical_bytes_added(), Some(24));
+            assert_eq!(report.logical_bytes_added(), Some(37));
 
             last_report = Some(report);
 
@@ -41,8 +41,9 @@ fn execute(path: &Path, enabled: bool) -> Vec<u8> {
             admit_authorized(
                 accept_bytes(&information),
                 provenance,
+                &[],
                 &mut store,
-            ).unwrap()
+            ).unwrap().0
         };
 
         assert_eq!(identity, index as u64 + 1);
@@ -97,7 +98,7 @@ fn diagnostics_preserves_canonical_bytes() {
     );
 
     assert_eq!(ordinary, observed);
-    assert_eq!(observed.len(), COUNT * 24);
+    assert_eq!(observed.len(), 4 + COUNT * 37);
 
     println!("\n=== DIAGNOSTIC VERIFICATION ===");
     println!("Canonical bytes: {}", observed.len());
