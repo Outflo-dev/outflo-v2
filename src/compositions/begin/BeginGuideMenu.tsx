@@ -44,14 +44,12 @@ export default function BeginGuideMenu() {
             </summary>
 
             <div className={styles.panel}>
-                {process.env.NODE_ENV === "development" && (
-                    <Link
+                <Link
                         href="/receiving"
                         className={styles.entry}
                     >
                         Receiving
                     </Link>
-                )}
 
                 <form action={signOutAuthenticatedGuide}>
                     <button type="submit" className={styles.entry}>
