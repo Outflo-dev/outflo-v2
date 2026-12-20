@@ -1,0 +1,59 @@
+/* ==========================================================
+   OUTFLŌ — LOGISTICS / RECEIVING
+
+   File: src/compositions/logistics/receiving/internal/summary/ReceivingSummary.module.css
+   Scope: Visual composition of derived population quantities
+
+   PROVENANCE
+
+   Stamped UTC:
+     2026-12-20T16:00:01.659Z
+
+   Outflō Temporal Coordinate:
+     850314935165152660060158983977
+
+   Reference:
+     1958-01-01 00:00:00 TAI
+
+   Source:
+     Outflō Clock Definition v1
+     System UTC observation, millisecond resolution
+     Rust Machine — verified source-stamping batch
+
+   OWNERSHIP
+   Outflō — Receiving Summary Visuals
+
+   ========================================================== */
+
+.summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0 0 1.8rem;
+    text-align: center;
+}
+
+.summary > div {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem;
+}
+
+.summary > div + div {
+    border-left: 1px solid var(--color-card-border);
+}
+
+.summary dd {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+.summary dt {
+    color: var(--color-text-secondary);
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}

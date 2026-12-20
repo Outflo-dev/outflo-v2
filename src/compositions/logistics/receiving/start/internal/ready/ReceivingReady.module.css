@@ -1,0 +1,34 @@
+/* ==========================================================
+   OUTFLŌ — LOGISTICS / RECEIVING
+
+   File: src/compositions/logistics/receiving/start/internal/ready/ReceivingReady.module.css
+   Scope: Arrange the Ready instrument
+
+   PROVENANCE
+
+   Stamped UTC:
+     2026-12-20T16:35:59.060Z
+
+   Outflō Temporal Coordinate:
+     850315778028699847571940998897
+
+   Reference:
+     1958-01-01 00:00:00 TAI
+
+   Source:
+     Outflō Clock Definition v1
+     System UTC observation, millisecond resolution
+     Rust Machine — verified source-stamping batch
+
+   OWNERSHIP
+   Outflō — Receiving Ready Visuals
+
+   ========================================================== */
+
+.ready {
+    flex: 1;
+    min-height: 20rem;
+    display: grid;
+    place-items: center;
+    padding-block: 1.5rem;
+}

@@ -1,0 +1,51 @@
+/* ==========================================================
+   OUTFLŌ — LOGISTICS / RECEIVING
+
+   File: src/compositions/logistics/receiving/internal/header/ReceivingHeader.module.css
+   Scope: Receiving header composition and alignment
+
+   PROVENANCE
+
+   Stamped UTC:
+     2026-12-20T16:00:01.659Z
+
+   Outflō Temporal Coordinate:
+     850314935165152660060158983977
+
+   Reference:
+     1958-01-01 00:00:00 TAI
+
+   Source:
+     Outflō Clock Definition v1
+     System UTC observation, millisecond resolution
+     Rust Machine — verified source-stamping batch
+
+   OWNERSHIP
+   Outflō — Receiving Header Visuals
+
+   ========================================================== */
+
+.header {
+    position: relative;
+    text-align: center;
+    padding: 0.65rem 2.75rem 1.5rem;
+}
+
+.back {
+    position: absolute;
+    left: 0;
+    top: 0.65rem;
+}
+
+.header h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 500;
+    line-height: 1.25;
+}
+
+.header p {
+    margin: 0.65rem 0 0;
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+}

@@ -1,0 +1,43 @@
+/* ==========================================================
+   OUTFLŌ — LOGISTICS / RECEIVING
+
+   File: src/compositions/logistics/receiving/ReceivingSurface.module.css
+   Scope: Shared Receiving viewport geometry
+
+   PROVENANCE
+
+   Stamped UTC:
+     2026-12-20T16:35:59.060Z
+
+   Outflō Temporal Coordinate:
+     850315778028699847571940998897
+
+   Reference:
+     1958-01-01 00:00:00 TAI
+
+   Source:
+     Outflō Clock Definition v1
+     System UTC observation, millisecond resolution
+     Rust Machine — verified source-stamping batch
+
+   OWNERSHIP
+   Outflō — Receiving Surface Geometry
+
+   ========================================================== */
+
+.surface {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 100dvh;
+    box-sizing: border-box;
+
+    padding:
+        calc(env(safe-area-inset-top, 0px) + 1.5rem)
+        1rem
+        calc(env(safe-area-inset-bottom, 0px) + 2rem);
+
+    background: var(--color-surface-primary);
+    color: var(--color-text-primary);
+    font-family: var(--font-family-system);
+}

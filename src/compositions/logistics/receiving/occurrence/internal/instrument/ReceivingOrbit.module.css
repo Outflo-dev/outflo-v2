@@ -1,0 +1,86 @@
+/* ==========================================================
+   OUTFLŌ — LOGISTICS / RECEIVING
+
+   File: src/compositions/logistics/receiving/occurrence/internal/instrument/ReceivingOrbit.module.css
+   Scope: Circular instrument geometry and theme-bound appearance
+
+   PROVENANCE
+
+   Stamped UTC:
+     2026-12-20T16:35:59.060Z
+
+   Outflō Temporal Coordinate:
+     850315778028699847571940998897
+
+   Reference:
+     1958-01-01 00:00:00 TAI
+
+   Source:
+     Outflō Clock Definition v1
+     System UTC observation, millisecond resolution
+     Rust Machine — verified source-stamping batch
+
+   OWNERSHIP
+   Outflō — Receiving Orbit Visuals
+
+   ========================================================== */
+
+.orbit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.85rem;
+
+    width: min(100%, 17.5rem);
+    aspect-ratio: 1;
+    box-sizing: border-box;
+    padding: 1.6rem;
+    margin-inline: auto;
+
+    border: 2px solid transparent;
+    border-radius: 50%;
+
+    background:
+        linear-gradient(
+            var(--color-surface-primary),
+            var(--color-surface-primary)
+        ) padding-box,
+        linear-gradient(
+            135deg,
+            var(--color-accent-primary),
+            var(--color-accent-secondary)
+        ) border-box;
+
+    box-shadow: 0 0 1.6rem color-mix(
+        in srgb,
+        var(--color-accent-primary) 20%,
+        transparent
+    );
+}
+
+.compact {
+    width: min(100%, 13rem);
+}
+
+.value {
+    max-width: 100%;
+    text-align: center;
+    color: var(--color-text-primary);
+    font-size: clamp(1.15rem, 5.5vw, 2rem);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.compact .value {
+    font-size: 1.45rem;
+}
+
+.label {
+    color: var(--color-accent-secondary);
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
