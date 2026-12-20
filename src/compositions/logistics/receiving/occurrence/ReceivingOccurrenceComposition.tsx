@@ -25,6 +25,8 @@
 
    ========================================================== */
 
+import { hasReceivingAccess } from "@/runtime/logistics/receiving/access/resolveReceivingAccess";
+
 import { notFound } from "next/navigation";
 
 import { readReceivingOccurrence } from "@/runtime/logistics/receiving/read/readReceivingOccurrence";
@@ -42,7 +44,7 @@ type Props = {
 export default async function ReceivingOccurrenceComposition({
     identity,
 }: Props) {
-    if (process.env.NODE_ENV !== "development") {
+    if (!(await hasReceivingAccess())) {
         notFound();
     }
 

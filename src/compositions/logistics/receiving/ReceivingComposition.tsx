@@ -25,6 +25,8 @@
 
    ========================================================== */
 
+import { hasReceivingAccess } from "@/runtime/logistics/receiving/access/resolveReceivingAccess";
+
 import { notFound } from "next/navigation";
 
 import { readReceivingPopulation } from "@/runtime/logistics/receiving/read/readReceivingPopulation";
@@ -32,7 +34,7 @@ import { readReceivingPopulation } from "@/runtime/logistics/receiving/read/read
 import ReceivingPopulation from "./internal/population/ReceivingPopulation";
 
 export default async function ReceivingComposition() {
-    if (process.env.NODE_ENV !== "development") {
+    if (!(await hasReceivingAccess())) {
         notFound();
     }
 

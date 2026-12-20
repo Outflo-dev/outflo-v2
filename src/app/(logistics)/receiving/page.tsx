@@ -27,6 +27,9 @@
 
 import ReceivingComposition from "@/compositions/logistics/receiving/ReceivingComposition";
 
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
 export default function ReceivingPage() {
     return <ReceivingComposition />;
 }

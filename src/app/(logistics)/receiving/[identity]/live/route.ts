@@ -25,6 +25,8 @@
 
    ========================================================== */
 
+import { hasReceivingAccess } from "@/runtime/logistics/receiving/access/resolveReceivingAccess";
+
 import { NextResponse } from "next/server";
 
 import { readReceivingInstrument } from "@/runtime/logistics/receiving/read/readReceivingInstrument";
@@ -44,7 +46,7 @@ export async function GET(
         "Cache-Control": "private, no-store",
     };
 
-    if (process.env.NODE_ENV !== "development") {
+    if (!(await hasReceivingAccess())) {
         return new NextResponse(null, {
             status: 404,
             headers,

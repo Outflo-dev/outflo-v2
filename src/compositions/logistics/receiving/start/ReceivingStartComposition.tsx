@@ -27,7 +27,7 @@
 
 import { notFound } from "next/navigation";
 
-import { resolveReceivingAccess } from "@/runtime/logistics/receiving/access/resolveReceivingAccess";
+import { hasReceivingAccess } from "@/runtime/logistics/receiving/access/resolveReceivingAccess";
 
 import ReceivingHeader from "../internal/header/ReceivingHeader";
 import ReceivingReady from "./internal/ready/ReceivingReady";
@@ -36,11 +36,10 @@ import ReceivingStartControl from "./internal/controls/ReceivingStartControl";
 import surface from "../ReceivingSurface.module.css";
 
 export default async function ReceivingStartComposition() {
-    if (process.env.NODE_ENV !== "development") {
+    if (!(await hasReceivingAccess())) {
         notFound();
     }
 
-    await resolveReceivingAccess();
 
     return (
         <section className={surface.surface}>

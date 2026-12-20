@@ -31,6 +31,9 @@ type Props = {
     params: Promise<{ identity: string }>;
 };
 
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
 export default async function ReceivingOccurrencePage({
     params,
 }: Props) {
