@@ -5,10 +5,10 @@
 
    PROVENANCE
    Stamped UTC:
-     2026-12-20T23:59:18.752Z
+     2026-12-21T00:41:59.125Z
 
    Outflō Temporal Coordinate:
-     850326170121200599763883047697
+     850327170419739862112933526902
 
    Reference:
      1958-01-01 00:00:00 TAI
@@ -39,6 +39,7 @@ mod transfer;
 mod create;
 mod close;
 mod emission;
+mod derivation;
 
 use std::io;
 use std::path::Path;
@@ -71,6 +72,16 @@ fn main() -> io::Result<()> {
             if command == "create-json" =>
         {
             create::participate(Path::new(path), reference)?.json()
+        }
+
+        [_, command, path, timezone, locale]
+            if command == "derivations" =>
+        {
+            derivation::execute(
+                Path::new(path),
+                timezone,
+                locale,
+            )
         }
 
         [_, command, path, timezone, locale]
@@ -128,7 +139,7 @@ fn main() -> io::Result<()> {
         }
 
         _ => Err(io::Error::other(
-            "Usage: create-json <log> <reference> | start-json/stop-json/close-json/instrument/read <log> <identity> | json <log> <timezone> <locale> | emissions <log> | restore <log> <input>"
+            "Usage: create-json <log> <reference> | start-json/stop-json/close-json/instrument/read <log> <identity> | json <log> <timezone> <locale> | derivations <log> <timezone> <locale> | emissions <log> | restore <log> <input>"
         )),
     }
 }

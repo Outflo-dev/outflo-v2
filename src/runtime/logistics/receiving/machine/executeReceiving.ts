@@ -5,10 +5,10 @@
 
    PROVENANCE
    Stamped UTC:
-     2026-12-20T23:59:18.752Z
+     2026-12-21T00:48:18.328Z
 
    Outflō Temporal Coordinate:
-     850326170121200599763883047697
+     850327318568547470965451104953
 
    Reference:
      1958-01-01 00:00:00 TAI
@@ -50,6 +50,7 @@ type ParticipationCommand =
 
 type ReadCommand =
     | { kind: "population" }
+    | { kind: "derivations" }
     | { kind: "instrument"; identity: string };
 
 type ReceivingCommand = ParticipationCommand | ReadCommand;
@@ -213,6 +214,11 @@ export async function executeReceiving(
                 case "population":
                     return await invoke([
                         "json", log, access.timezone, access.locale,
+                    ]);
+
+                case "derivations":
+                    return await invoke([
+                        "derivations", log, access.timezone, access.locale,
                     ]);
 
                 case "instrument":

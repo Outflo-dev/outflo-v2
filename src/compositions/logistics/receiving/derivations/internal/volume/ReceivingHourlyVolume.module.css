@@ -1,0 +1,79 @@
+/* ==========================================================
+   OUTFLŌ — LOGISTICS / RECEIVING
+
+   File: src/compositions/logistics/receiving/derivations/internal/volume/ReceivingHourlyVolume.module.css
+   Scope: Present hourly volume bars
+
+   PROVENANCE
+   Stamped UTC:
+     2026-12-21T00:48:18.328Z
+
+   Outflō Temporal Coordinate:
+     850327318568547470965451104953
+
+   Reference:
+     1958-01-01 00:00:00 TAI
+
+   Source:
+     Outflō Clock Definition v1
+     Rust Machine — verified source observation
+
+   OWNERSHIP
+   Outflō — Receiving Hourly Volume Appearance
+
+   ========================================================== */
+
+.card {
+    padding: 1rem;
+    border: 1px solid var(--color-card-border);
+    border-radius: 1rem;
+    background: var(--color-card-surface);
+}
+
+.card h3 {
+    margin: 0 0 1rem;
+    font-size: .9rem;
+    font-weight: 500;
+}
+
+.chart {
+    display: grid;
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    gap: 2px;
+    height: 7rem;
+}
+
+.column {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.value {
+    min-height: 1rem;
+    text-align: center;
+    font-size: .6rem;
+}
+
+.track {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    background: color-mix(
+        in srgb, var(--color-card-border) 14%, transparent
+    );
+}
+
+.bar {
+    width: 100%;
+    background: var(--color-accent-secondary);
+}
+
+.axis {
+    display: flex;
+    justify-content: space-between;
+    margin-top: .5rem;
+    color: var(--color-text-secondary);
+    font-size: .7rem;
+}

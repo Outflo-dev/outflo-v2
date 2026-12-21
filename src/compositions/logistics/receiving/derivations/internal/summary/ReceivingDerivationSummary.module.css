@@ -1,0 +1,94 @@
+/* ==========================================================
+   OUTFLŌ — LOGISTICS / RECEIVING
+
+   File: src/compositions/logistics/receiving/derivations/internal/summary/ReceivingDerivationSummary.module.css
+   Scope: Present derived temporal quantities
+
+   PROVENANCE
+   Stamped UTC:
+     2026-12-21T00:48:18.328Z
+
+   Outflō Temporal Coordinate:
+     850327318568547470965451104953
+
+   Reference:
+     1958-01-01 00:00:00 TAI
+
+   Source:
+     Outflō Clock Definition v1
+     Rust Machine — verified source observation
+
+   OWNERSHIP
+   Outflō — Receiving Derivation Summary Appearance
+
+   ========================================================== */
+
+.card {
+    border: 1px solid var(--color-card-border);
+    border-radius: 1rem;
+    background: var(--color-card-surface);
+    padding: 1rem;
+}
+
+.counts {
+    display: flex;
+    justify-content: space-around;
+    gap: .5rem;
+    padding: .5rem 0 1.2rem;
+}
+
+.counts > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: .35rem;
+}
+
+.counts strong {
+    font-size: 2rem;
+    font-weight: 400;
+}
+
+.counts span {
+    color: var(--color-text-secondary);
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+}
+
+.metrics {
+    margin: 0;
+}
+
+.metric {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .35rem .6rem;
+    padding: .8rem 0;
+    border-top: 1px solid var(--color-card-border);
+}
+
+.metric dt {
+    font-size: .88rem;
+    color: var(--color-text-secondary);
+}
+
+.metric dd {
+    margin: 0;
+    font-size: .95rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.exact {
+    grid-column: 1 / -1;
+    font-size: .7rem;
+    color: var(--color-text-secondary);
+}
+
+.exact span {
+    display: block;
+    margin-top: .4rem;
+    overflow-wrap: anywhere;
+}

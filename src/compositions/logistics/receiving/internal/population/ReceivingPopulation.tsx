@@ -5,10 +5,10 @@
 
    PROVENANCE
    Stamped UTC:
-     2026-12-21T00:10:25.358Z
+     2026-12-21T00:48:18.328Z
 
    Outflō Temporal Coordinate:
-     850326430553961007531599370178
+     850327318568547470965451104953
 
    Reference:
      1958-01-01 00:00:00 TAI
@@ -33,6 +33,7 @@ import ReceivingHeader from "../header/ReceivingHeader";
 import ReceivingSummary from "../summary/ReceivingSummary";
 import ReceivingTile from "../tile/ReceivingTile";
 import ReceivingDay from "../day/ReceivingDay";
+import ReceivingNavigation from "../navigation/ReceivingNavigation";
 
 import surface from "../../ReceivingSurface.module.css";
 import controls from "../controls/ReceivingPrimaryControl.module.css";
@@ -60,6 +61,8 @@ export default function ReceivingPopulation(
     return (
         <section className={surface.surface}>
             <ReceivingHeader title="Receiving" subtitle={population.today} />
+
+            <ReceivingNavigation current="receiving" />
 
             <ReceivingSummary
                 open={population.open}
