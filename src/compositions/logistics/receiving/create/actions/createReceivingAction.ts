@@ -5,10 +5,10 @@
 
    PROVENANCE
    Stamped UTC:
-     2026-12-21T00:10:25.358Z
+     2026-12-21T01:10:00.568Z
 
    Outflō Temporal Coordinate:
-     850326430553961007531599370178
+     850327827333781977422685068926
 
    Reference:
      1958-01-01 00:00:00 TAI
@@ -46,15 +46,12 @@ export async function createReceivingAction(
         return "Enter a truck reference such as 110-01.";
     }
 
-    let identity: string;
-
     try {
-        const receipt = await createReceiving(asn, reference);
-        identity = receipt.occurrenceIdentity;
+        await createReceiving(asn, reference);
     } catch {
         return "Creation not confirmed. Return to Receiving and review the records.";
     }
 
     revalidatePath("/receiving");
-    redirect(`/receiving/${identity}`);
+    redirect("/receiving");
 }
