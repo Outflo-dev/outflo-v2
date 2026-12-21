@@ -5,10 +5,10 @@
 
    PROVENANCE
    Stamped UTC:
-     2026-12-21T00:10:25.358Z
+     2026-12-21T00:38:22.143Z
 
    Outflō Temporal Coordinate:
-     850326430553961007531599370178
+     850327085648193823226012882496
 
    Reference:
      1958-01-01 00:00:00 TAI
@@ -128,7 +128,7 @@ export default function ReceivingInstrument(
                 >
                     {status === "READY"
                         ? <ReceivingTruckIcon size={76} />
-                        : reading?.clock ?? record.clock}
+                        : reading?.elapsed ?? record.elapsed}
                 </ReceivingOrbit>
 
                 <p className={styles.started}>
