@@ -2,33 +2,28 @@
    OUTFLŌ — LOGISTICS / RECEIVING
 
    File: src/compositions/logistics/receiving/occurrence/ReceivingOccurrenceComposition.tsx
-   Scope: Compose an open instrument or completed receipt
 
    PROVENANCE
-
    Stamped UTC:
-     2026-12-20T16:35:59.060Z
+     2026-12-21T00:10:25.358Z
 
    Outflō Temporal Coordinate:
-     850315778028699847571940998897
+     850326430553961007531599370178
 
    Reference:
      1958-01-01 00:00:00 TAI
 
    Source:
      Outflō Clock Definition v1
-     System UTC observation, millisecond resolution
-     Rust Machine — verified source-stamping batch
+     Rust Machine — verified source observation
 
    OWNERSHIP
    Outflō — Receiving Occurrence Composition
 
    ========================================================== */
 
-import { hasReceivingAccess } from "@/runtime/logistics/receiving/access/resolveReceivingAccess";
-
 import { notFound } from "next/navigation";
-
+import { hasReceivingAccess } from "@/runtime/logistics/receiving/access/resolveReceivingAccess";
 import { readReceivingOccurrence } from "@/runtime/logistics/receiving/read/readReceivingOccurrence";
 
 import ReceivingHeader from "../internal/header/ReceivingHeader";
@@ -37,38 +32,31 @@ import ReceivingReceipt from "./internal/receipt/ReceivingReceipt";
 
 import surface from "../ReceivingSurface.module.css";
 
-type Props = {
-    identity: string;
-};
-
-export default async function ReceivingOccurrenceComposition({
-    identity,
-}: Props) {
-    if (!(await hasReceivingAccess())) {
-        notFound();
-    }
+export default async function ReceivingOccurrenceComposition(
+    { identity }: { identity: string }
+) {
+    if (!(await hasReceivingAccess())) notFound();
 
     const record = await readReceivingOccurrence(identity);
+    if (!record) notFound();
 
-    if (!record) {
-        notFound();
-    }
-
-    const open = record.status === "OPEN";
+    const closed = record.status === "CLOSED";
 
     return (
         <section className={surface.surface}>
             <ReceivingHeader
-                title={open ? `Truck #${record.identity}` : "Receipt"}
-                subtitle={open ? null : `Truck #${record.identity}`}
+                title={closed ? "Receipt" : record.title}
+                subtitle={closed ? record.title : null}
                 backHref="/receiving"
                 backLabel="Back to Receiving"
             />
 
-            {open
-                ? <ReceivingInstrument key={record.identity} record={record} />
-                : <ReceivingReceipt record={record} />
-            }
+            {closed
+                ? <ReceivingReceipt record={record} />
+                : <ReceivingInstrument
+                    key={`${record.identity}:${record.status}:${record.eventIdentities.length}`}
+                    record={record}
+                />}
         </section>
     );
 }

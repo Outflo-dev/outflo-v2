@@ -2,23 +2,20 @@
    OUTFLŌ — LOGISTICS / RECEIVING
 
    File: src/compositions/logistics/receiving/internal/population/ReceivingPopulation.tsx
-   Scope: Compose Receiving population and Start entry
 
    PROVENANCE
-
    Stamped UTC:
-     2026-12-20T16:35:59.060Z
+     2026-12-21T00:10:25.358Z
 
    Outflō Temporal Coordinate:
-     850315778028699847571940998897
+     850326430553961007531599370178
 
    Reference:
      1958-01-01 00:00:00 TAI
 
    Source:
      Outflō Clock Definition v1
-     System UTC observation, millisecond resolution
-     Rust Machine — verified source-stamping batch
+     Rust Machine — verified source observation
 
    OWNERSHIP
    Outflō — Receiving Population Surface
@@ -27,56 +24,71 @@
 
 import Link from "next/link";
 
-import type { ReceivingPopulationModel } from "@/runtime/logistics/receiving/model/ReceivingPopulation";
+import type {
+    ReceivingPopulationModel,
+    ReceivingRecord,
+} from "@/runtime/logistics/receiving/model/ReceivingPopulation";
 
 import ReceivingHeader from "../header/ReceivingHeader";
 import ReceivingSummary from "../summary/ReceivingSummary";
 import ReceivingTile from "../tile/ReceivingTile";
+import ReceivingDay from "../day/ReceivingDay";
 
 import surface from "../../ReceivingSurface.module.css";
-import controls from "../../start/internal/controls/ReceivingStartControl.module.css";
+import controls from "../controls/ReceivingPrimaryControl.module.css";
 import styles from "./ReceivingPopulation.module.css";
 
-type Props = {
-    population: ReceivingPopulationModel;
-};
+export default function ReceivingPopulation(
+    { population }: { population: ReceivingPopulationModel }
+) {
+    const byId = new Map(
+        population.records.map(record => [record.identity, record]),
+    );
 
-export default function ReceivingPopulation({
-    population,
-}: Props) {
+    function selected(identities: string[]): ReceivingRecord[] {
+        return identities.map(identity => {
+            const record = byId.get(identity);
+
+            if (!record) {
+                throw new Error("Population selection mismatch.");
+            }
+
+            return record;
+        });
+    }
+
     return (
         <section className={surface.surface}>
-            <ReceivingHeader />
+            <ReceivingHeader title="Receiving" subtitle={population.today} />
 
             <ReceivingSummary
-                total={population.total}
                 open={population.open}
-                completed={population.completed}
+                completed={population.closedToday}
             />
 
-            <section
-                className={styles.records}
-                aria-label="Receiving records"
-            >
-                {population.records.length === 0 && (
-                    <p className={styles.empty}>
-                        No receiving records yet.
-                    </p>
+            <section className={styles.records}>
+                <h2 className={styles.heading}>Open trucks</h2>
+
+                {population.openRecords.length === 0 && (
+                    <p className={styles.empty}>No open trucks.</p>
                 )}
 
-                {[...population.records].reverse().map(record => (
-                    <ReceivingTile
-                        key={record.identity}
-                        record={record}
+                {selected(population.openRecords).map(record => (
+                    <ReceivingTile key={record.identity} record={record} />
+                ))}
+
+                {population.closedDays.map(day => (
+                    <ReceivingDay
+                        key={day.day}
+                        day={day.day}
+                        records={selected(day.identities)}
+                        today={population.today}
                     />
                 ))}
             </section>
 
             <nav className={controls.footer}>
-                <Link
-                    href="/receiving/new"
-                    className={controls.control}
-                >
+                <Link href="/receiving/new" className={controls.control}>
                     + New truck
                 </Link>
             </nav>

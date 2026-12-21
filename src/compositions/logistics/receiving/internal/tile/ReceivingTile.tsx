@@ -2,23 +2,20 @@
    OUTFLŌ — LOGISTICS / RECEIVING
 
    File: src/compositions/logistics/receiving/internal/tile/ReceivingTile.tsx
-   Scope: Present and navigate to one Receiving occurrence
 
    PROVENANCE
-
    Stamped UTC:
-     2026-12-20T16:35:59.060Z
+     2026-12-21T00:10:25.358Z
 
    Outflō Temporal Coordinate:
-     850315778028699847571940998897
+     850326430553961007531599370178
 
    Reference:
      1958-01-01 00:00:00 TAI
 
    Source:
      Outflō Clock Definition v1
-     System UTC observation, millisecond resolution
-     Rust Machine — verified source-stamping batch
+     Rust Machine — verified source observation
 
    OWNERSHIP
    Outflō — Receiving Tile
@@ -28,41 +25,42 @@
 import Link from "next/link";
 
 import type { ReceivingRecord } from "@/runtime/logistics/receiving/model/ReceivingPopulation";
+import { receivingStatusLabel } from "@/runtime/logistics/receiving/model/ReceivingPopulation";
 
 import ReceivingTruckIcon from "./ReceivingTruckIcon";
 import styles from "./ReceivingTile.module.css";
 
-type Props = {
-    record: ReceivingRecord;
-};
-
-export default function ReceivingTile({ record }: Props) {
-    const open = record.status === "OPEN";
-
+export default function ReceivingTile(
+    { record }: { record: ReceivingRecord }
+) {
     return (
-        <Link
-            href={`/receiving/${record.identity}`}
-            className={styles.tile}
-        >
-            <div className={styles.icon}>
-                <ReceivingTruckIcon />
+        <Link className={styles.tile} href={`/receiving/${record.identity}`}>
+            <div className={styles.icon} aria-hidden="true">
+                <ReceivingTruckIcon size={36} />
             </div>
 
             <div className={styles.content}>
                 <div className={styles.heading}>
-                    <h2>Truck #{record.identity}</h2>
+                    <h2>{record.title}</h2>
 
                     <span className={styles.status}>
-                        {open ? "○ Open" : "✓ Completed"}
+                        {record.status === "CLOSED"
+                            ? "✓ "
+                            : record.status === "RECEIVING" ? "● " : ""}
+                        {receivingStatusLabel(record.status)}
                     </span>
                 </div>
 
-                <p className={styles.start}>{record.start}</p>
+                <p className={styles.start}>
+                    {record.closed ?? record.firstStart ?? record.created}
+                </p>
 
-                {record.elapsed !== null && (
-                    <div className={styles.elapsed}>
-                        {record.elapsed}
-                    </div>
+                <div className={styles.elapsed}>{record.clock}</div>
+
+                {record.receiptIdentity && (
+                    <p className={styles.start}>
+                        Receipt No. {record.receiptIdentity}
+                    </p>
                 )}
             </div>
         </Link>

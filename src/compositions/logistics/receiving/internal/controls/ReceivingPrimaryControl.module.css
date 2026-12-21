@@ -1,0 +1,78 @@
+/* ==========================================================
+   OUTFLŌ — LOGISTICS / RECEIVING
+
+   File: src/compositions/logistics/receiving/internal/controls/ReceivingPrimaryControl.module.css
+
+   PROVENANCE
+   Stamped UTC:
+     2026-12-21T00:10:25.358Z
+
+   Outflō Temporal Coordinate:
+     850326430553961007531599370178
+
+   Reference:
+     1958-01-01 00:00:00 TAI
+
+   Source:
+     Outflō Clock Definition v1
+     Rust Machine — verified source observation
+
+   OWNERSHIP
+   Outflō — Receiving Primary Control Visuals
+
+   ========================================================== */
+
+.footer {
+    margin-top: auto;
+    padding-top: 1.5rem;
+}
+
+.control {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 3.2rem;
+    padding: 0.75rem 1rem;
+    box-sizing: border-box;
+
+    border: 1px solid var(--color-accent-primary);
+    border-radius: 0.85rem;
+
+    background: linear-gradient(
+        115deg,
+        color-mix(
+            in srgb,
+            var(--color-accent-primary) 32%,
+            var(--color-card-surface)
+        ),
+        color-mix(
+            in srgb,
+            var(--color-accent-secondary) 32%,
+            var(--color-card-surface)
+        )
+    );
+
+    color: var(--color-text-primary);
+    font: inherit;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.control:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.control:focus-visible {
+    outline: 2px solid var(--color-accent-primary);
+    outline-offset: 3px;
+}
+
+.feedback {
+    color: var(--color-text-secondary);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    margin: 0 0 0.8rem;
+}

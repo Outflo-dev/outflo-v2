@@ -1,5 +1,26 @@
-// OUTFLŌ — RECEIVING
-// Owner: Human Time presentation
+/* ==========================================================
+   OUTFLŌ — LOGISTICS / RECEIVING
+
+   File: receiving/src/human.rs
+
+   PROVENANCE
+   Stamped UTC:
+     2026-12-21T00:08:05.280Z
+
+   Outflō Temporal Coordinate:
+     850326375827630592864935453231
+
+   Reference:
+     1958-01-01 00:00:00 TAI
+
+   Source:
+     Outflō Clock Definition v1
+     Rust Machine — verified source observation
+
+   OWNERSHIP
+   Outflō — Receiving Human Time
+
+   ========================================================== */
 
 use std::io;
 use std::path::Path;
@@ -20,7 +41,7 @@ use outflo::diagnostics::time::{
 
 use outflo::verification::Verdict;
 
-use crate::interval;
+use crate::model;
 
 pub fn civil(
     instant: Instant,
@@ -53,43 +74,23 @@ pub fn civil(
     Ok(representation.text.to_string())
 }
 
+
 pub fn execute(
     path: &Path,
-    start: u64,
+    identity: u64,
     timezone: &str,
     locale: &str,
 ) -> io::Result<()> {
-    let completed = interval::recover(path, start)?;
-    let interval = completed.interval;
-    let duration = interval.duration();
+    let population = model::load(path, timezone, locale)?;
 
-    let opening = civil(
-        interval.start(), timezone, locale
-    )?;
+    let record = population.records.iter()
+        .find(|record| record.identity == identity.to_string())
+        .ok_or_else(|| io::Error::other("Truck not found"))?;
 
-    let closing = civil(
-        interval.end(), timezone, locale
-    )?;
+    serde_json::to_writer_pretty(io::stdout().lock(), record)
+        .map_err(io::Error::other)?;
 
-    let elapsed = duration_text(duration)?;
-
-    println!("=== RECEIVING HUMAN TIME ===");
-    println!("Identity: {}", completed.start_identity);
-    println!("Stop identity: {}", completed.stop_identity);
-    println!("Timezone: {timezone}");
-    println!("Locale: {locale}");
-    println!("Calendar: Gregorian");
-    println!("Start: {opening}");
-    println!("Stop: {closing}");
-    println!("Elapsed: {elapsed}");
-    println!(
-        "Elapsed Outfloseconds: {}",
-        duration.outfloseconds()
-    );
-    println!("Source observation resolution: milliseconds");
-    println!("Civil verification: Match");
-    println!("Exact duration recovery: PASS");
-
+    println!();
     Ok(())
 }
 
@@ -130,5 +131,48 @@ pub fn duration_text(
         components[0].count,
         components[1].count,
         remainder
+    ))
+}
+
+pub fn day(instant: Instant, timezone: &str) -> io::Result<String> {
+    use outflo::derivation::time::resolution::civil::
+        project_civil_nearest_nanosecond;
+
+    let date = project_civil_nearest_nanosecond(
+        instant, CalendarKind::Gregorian, timezone,
+    ).map_err(|error| io::Error::other(format!("{error:?}")))?
+        .clock.date;
+
+    Ok(format!(
+        "{:04}-{:02}-{:02}",
+        date.extended_year,
+        date.month_number,
+        date.day,
+    ))
+}
+
+pub fn clock(
+    duration: outflo::derivation::time::quantity::Duration,
+) -> io::Result<String> {
+    let mixed = duration.decompose_fixed(&[
+        FixedUnit::Hour,
+        FixedUnit::Minute,
+        FixedUnit::Second,
+    ]).map_err(|error| io::Error::other(format!("{error:?}")))?;
+
+    if mixed.recover()
+        .map_err(|error| io::Error::other(format!("{error:?}")))?
+        != duration
+    {
+        return Err(io::Error::other("Duration recovery mismatch"));
+    }
+
+    let c = mixed.components();
+
+    Ok(format!(
+        "{:02}:{:02}:{:02}",
+        c[0].count,
+        c[1].count,
+        c[2].count,
     ))
 }

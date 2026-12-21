@@ -1,0 +1,30 @@
+/* ==========================================================
+   OUTFLŌ — LOGISTICS / RECEIVING
+
+   File: src/compositions/logistics/receiving/occurrence/internal/instrument/ReceivingInstrumentControls.module.css
+
+   PROVENANCE
+   Stamped UTC:
+     2026-12-21T00:10:25.358Z
+
+   Outflō Temporal Coordinate:
+     850326430553961007531599370178
+
+   Reference:
+     1958-01-01 00:00:00 TAI
+
+   Source:
+     Outflō Clock Definition v1
+     Rust Machine — verified source observation
+
+   OWNERSHIP
+   Outflō — Receiving Instrument Control Geometry
+
+   ========================================================== */
+
+.controls {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 1.15rem;
+}

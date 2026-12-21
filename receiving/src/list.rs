@@ -1,9 +1,29 @@
-// OUTFLŌ — RECEIVING
-// Owner: Terminal population presentation
+/* ==========================================================
+   OUTFLŌ — LOGISTICS / RECEIVING
+
+   File: receiving/src/list.rs
+
+   PROVENANCE
+   Stamped UTC:
+     2026-12-21T00:08:05.280Z
+
+   Outflō Temporal Coordinate:
+     850326375827630592864935453231
+
+   Reference:
+     1958-01-01 00:00:00 TAI
+
+   Source:
+     Outflō Clock Definition v1
+     Rust Machine — verified source observation
+
+   OWNERSHIP
+   Outflō — Receiving Terminal Population
+
+   ========================================================== */
 
 use std::io;
 use std::path::Path;
-
 use crate::model;
 
 pub fn execute(
@@ -11,33 +31,20 @@ pub fn execute(
     timezone: &str,
     locale: &str,
 ) -> io::Result<()> {
-    let population = model::load(path, timezone, locale)?;
+    let view = model::load(path, timezone, locale)?;
 
-    println!("=== RECEIVING POPULATION ===");
-    println!("Total: {}", population.total);
-    println!("Open: {}", population.open);
-    println!("Completed: {}", population.completed);
+    println!(
+        "Total: {} | Open: {} | Closed: {}",
+        view.total, view.open, view.completed,
+    );
 
-    for item in population.records {
-        println!();
-        println!("Receiving #{}", item.identity);
-        println!("Status: {}", item.status);
-        println!("Start: {}", item.start);
-
-        if let Some(stop) = item.stop {
-            println!("Stop: {stop}");
-        }
-
-        if let Some(elapsed) = item.elapsed {
-            println!("Elapsed: {elapsed}");
-        }
-
-        if let Some(identity) = item.stop_identity {
-            println!("Stop identity: {identity}");
-        }
+    for item in view.records {
+        println!(
+            "{} | {} | {} | {}",
+            item.title, item.status, item.clock, item.created,
+        );
     }
 
-    println!("\nPopulation verification: PASS");
-
+    println!("Verification: Match");
     Ok(())
 }

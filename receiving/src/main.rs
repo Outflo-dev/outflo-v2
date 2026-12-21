@@ -2,23 +2,20 @@
    OUTFLŌ — LOGISTICS / RECEIVING
 
    File: receiving/src/main.rs
-   Scope: Receiving terminal orchestration
 
    PROVENANCE
-
    Stamped UTC:
-     2026-12-20T18:23:03.937Z
+     2026-12-20T23:59:18.752Z
 
    Outflō Temporal Coordinate:
-     850318288129797633036551192679
+     850326170121200599763883047697
 
    Reference:
      1958-01-01 00:00:00 TAI
 
    Source:
      Outflō Clock Definition v1
-     System UTC observation, millisecond resolution
-     Rust Machine — verified source-stamping batch
+     Rust Machine — verified source observation
 
    OWNERSHIP
    Outflō — Receiving Terminal
@@ -39,6 +36,9 @@ mod json;
 mod action;
 mod instrument;
 mod transfer;
+mod create;
+mod close;
+mod emission;
 
 use std::io;
 use std::path::Path;
@@ -47,6 +47,15 @@ fn main() -> io::Result<()> {
     let args: Vec<String> = std::env::args().collect();
 
     match args.as_slice() {
+        [_, command, path, input]
+            if command == "verify-truck-emissions" =>
+        {
+            emission::verify(
+                Path::new(path),
+                Path::new(input),
+            )
+        }
+
         [_, command, path] if command == "emissions" => {
             transfer::export(Path::new(path))
         }
@@ -58,12 +67,10 @@ fn main() -> io::Result<()> {
             )
         }
 
-        [_, command, path] if command == "start" => {
-            start::participate(Path::new(path))?.terminal()
-        }
-
-        [_, command, path] if command == "start-json" => {
-            start::participate(Path::new(path))?.json()
+        [_, command, path, reference]
+            if command == "create-json" =>
+        {
+            create::participate(Path::new(path), reference)?.json()
         }
 
         [_, command, path, timezone, locale]
@@ -107,6 +114,10 @@ fn main() -> io::Result<()> {
             let path = Path::new(path);
 
             match command.as_str() {
+                "start" | "start-json" =>
+                    start::participate(path, identity)?.json(),
+                "close" | "close-json" =>
+                    close::participate(path, identity)?.json(),
                 "stop" => stop::participate(path, identity)?.terminal(),
                 "stop-json" => stop::participate(path, identity)?.json(),
                 "instrument" => instrument::execute(path, identity),
@@ -117,7 +128,7 @@ fn main() -> io::Result<()> {
         }
 
         _ => Err(io::Error::other(
-            "Usage: start/start-json <log> | stop/stop-json/read/interval/instrument <log> <identity> | human <log> <identity> <timezone> <locale> | list/json <log> <timezone> <locale> | emissions <log> | restore <log> <input>"
+            "Usage: create-json <log> <reference> | start-json/stop-json/close-json/instrument/read <log> <identity> | json <log> <timezone> <locale> | emissions <log> | restore <log> <input>"
         )),
     }
 }

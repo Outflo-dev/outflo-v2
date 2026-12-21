@@ -2,99 +2,138 @@
    OUTFLŌ — LOGISTICS / RECEIVING
 
    File: src/compositions/logistics/receiving/occurrence/internal/receipt/ReceivingReceipt.tsx
-   Scope: Present the verified completed occurrence
 
    PROVENANCE
-
    Stamped UTC:
-     2026-12-20T16:35:59.060Z
+     2026-12-21T00:10:25.358Z
 
    Outflō Temporal Coordinate:
-     850315778028699847571940998897
+     850326430553961007531599370178
 
    Reference:
      1958-01-01 00:00:00 TAI
 
    Source:
      Outflō Clock Definition v1
-     System UTC observation, millisecond resolution
-     Rust Machine — verified source-stamping batch
+     Rust Machine — verified source observation
 
    OWNERSHIP
-   Outflō — Receiving Receipt
+   Outflō — Receiving Final Receipt
 
    ========================================================== */
+
+import Link from "next/link";
 
 import type { ReceivingRecord } from "@/runtime/logistics/receiving/model/ReceivingPopulation";
 
 import ReceivingOrbit from "../instrument/ReceivingOrbit";
-
+import controls from "../../../internal/controls/ReceivingPrimaryControl.module.css";
 import styles from "./ReceivingReceipt.module.css";
 
-type Props = {
-    record: ReceivingRecord;
-};
-
-export default function ReceivingReceipt({
-    record,
-}: Props) {
+export default function ReceivingReceipt(
+    { record }: { record: ReceivingRecord }
+) {
     return (
         <article className={styles.receipt}>
-            <p className={styles.verified}>✓ Verified</p>
+            <p className={styles.verified}>
+                {record.legacy
+                    ? "Historical record · Verified"
+                    : "✓ Closed · Verified"}
+            </p>
 
-            <ReceivingOrbit label="Elapsed" compact>
-                {record.elapsed}
+            {record.receiptIdentity && (
+                <p className={styles.label}>
+                    Receipt No. {record.receiptIdentity}
+                </p>
+            )}
+
+            <ReceivingOrbit label="Active time" compact>
+                {record.clock}
             </ReceivingOrbit>
 
             <dl className={styles.evidence}>
                 <div className={styles.row}>
-                    <dt>Start</dt>
-                    <dd>{record.start}</dd>
+                    <dt>First start</dt>
+                    <dd>{record.firstStart}</dd>
                 </div>
-
                 <div className={styles.row}>
-                    <dt>Stop</dt>
-                    <dd>{record.stop}</dd>
+                    <dt>Closed</dt>
+                    <dd>{record.closed}</dd>
                 </div>
             </dl>
 
-            <div className={styles.evidence}>
-                <p className={styles.label}>Elapsed Outflōseconds</p>
+            <section className={styles.evidence}>
+                <p className={styles.label}>Receiving intervals</p>
 
+                {record.intervals.map(session => (
+                    <dl key={session.startIdentity} className={styles.identities}>
+                        <div className={styles.row}>
+                            <dt>Start</dt>
+                            <dd>{session.start}</dd>
+                        </div>
+                        <div className={styles.row}>
+                            <dt>Stop</dt>
+                            <dd>{session.stop}</dd>
+                        </div>
+                        <div className={styles.row}>
+                            <dt>Active time</dt>
+                            <dd>{session.elapsed}</dd>
+                        </div>
+                    </dl>
+                ))}
+            </section>
+
+            <details className={styles.evidence}>
+                <summary>Machine records</summary>
+
+                <p className={styles.label}>Occurrence identity</p>
+                <p className={styles.coordinate}>{record.identity}</p>
+
+                <p className={styles.label}>Admission identities</p>
+                <p className={styles.coordinate}>
+                    {record.eventIdentities.join(", ")}
+                </p>
+
+                <p className={styles.label}>Elapsed Outflōseconds</p>
                 <p className={styles.coordinate}>
                     {record.elapsedOutfloseconds}
                 </p>
 
-                <dl className={styles.identities}>
-                    <div className={styles.row}>
-                        <dt>Start emission</dt>
-                        <dd>{record.identity}</dd>
+                <p className={styles.label}>Created coordinate</p>
+                <p className={styles.coordinate}>{record.createdCoordinate}</p>
+
+                <p className={styles.label}>Closed coordinate</p>
+                <p className={styles.coordinate}>{record.closedCoordinate}</p>
+
+                {record.intervals.map(session => (
+                    <div key={session.startIdentity}>
+                        <p className={styles.label}>
+                            Start admission {session.startIdentity}
+                        </p>
+                        <p className={styles.coordinate}>
+                            {session.startCoordinate}
+                        </p>
+                        <p className={styles.label}>
+                            Stop admission {session.stopIdentity}
+                        </p>
+                        <p className={styles.coordinate}>
+                            {session.stopCoordinate}
+                        </p>
+                        <p className={styles.label}>Interval Outflōseconds</p>
+                        <p className={styles.coordinate}>
+                            {session.elapsedOutfloseconds}
+                        </p>
                     </div>
+                ))}
 
-                    <div className={styles.row}>
-                        <dt>Stop emission</dt>
-                        <dd>{record.stopIdentity}</dd>
-                    </div>
-                </dl>
+                <p className={styles.label}>
+                    Source observation resolution: milliseconds
+                </p>
+            </details>
 
-                <details className={styles.details}>
-                    <summary>Temporal coordinates</summary>
-
-                    <p className={styles.label}>Start</p>
-                    <p className={styles.coordinate}>
-                        {record.startCoordinate}
-                    </p>
-
-                    <p className={styles.label}>Stop</p>
-                    <p className={styles.coordinate}>
-                        {record.stopCoordinate}
-                    </p>
-
-                    <p className={styles.label}>
-                        Source observation resolution: milliseconds
-                    </p>
-                </details>
-            </div>
+            <Link href="/receiving" className={controls.control}>
+                Done
+            </Link>
         </article>
     );
 }

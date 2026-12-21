@@ -1,7 +1,25 @@
 /* ==========================================================
    OUTFLŌ — LOGISTICS / RECEIVING
+
    File: src/runtime/logistics/receiving/machine/executeReceiving.ts
-   Owner: executeReceiving
+
+   PROVENANCE
+   Stamped UTC:
+     2026-12-20T23:59:18.752Z
+
+   Outflō Temporal Coordinate:
+     850326170121200599763883047697
+
+   Reference:
+     1958-01-01 00:00:00 TAI
+
+   Source:
+     Outflō Clock Definition v1
+     Rust Machine — verified source observation
+
+   OWNERSHIP
+   Outflō — Receiving Machine Execution
+
    ========================================================== */
 
 import "server-only";
@@ -10,40 +28,46 @@ import { execFile } from "node:child_process";
 import { resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
-import { readReceivingLog } from "../persistence/readReceivingLog";
-import { commitReceivingLog } from "../persistence/commitReceivingLog";
-import { parseEmission, sameEmission } from "../persistence/ReceivingEmission";
 import { promisify } from "node:util";
 
 import { resolveReceivingAccess } from "../access/resolveReceivingAccess";
+import { readReceivingLog } from "../persistence/readReceivingLog";
+import { commitReceivingLog } from "../persistence/commitReceivingLog";
+import { parseEmission, sameEmission } from "../persistence/ReceivingEmission";
+
+import {
+    parseTruckEmission,
+    type TruckEmission,
+} from "../persistence/ReceivingTruckEmission";
+
+import {
+    readReceivingTruckEmissions,
+} from "../persistence/readReceivingTruckEmission";
 
 type ParticipationCommand =
-    | { kind: "start" }
-    | { kind: "stop"; identity: string };
+    | { kind: "create"; reference: string }
+    | { kind: "start" | "stop" | "close"; identity: string };
 
 type ReadCommand =
     | { kind: "population" }
     | { kind: "instrument"; identity: string };
 
-type ReceivingCommand =
-    | ParticipationCommand
-    | ReadCommand;
+type ReceivingCommand = ParticipationCommand | ReadCommand;
 
 export type ReceivingActionReceipt = {
     identity: string;
-    startIdentity: string;
-    status: "OPEN" | "COMPLETED";
+    occurrenceIdentity: string;
+    status: "READY" | "RECEIVING" | "STOPPED" | "CLOSED";
     observation: string;
     persistence: "PASS";
+    truckEmission: TruckEmission | null;
 };
 
 const execute = promisify(execFile);
 
 let pending: Promise<void> = Promise.resolve();
 
-function inSequence<T>(
-    operation: () => Promise<T>,
-): Promise<T> {
+function inSequence<T>(operation: () => Promise<T>): Promise<T> {
     const result = pending.then(operation);
 
     pending = result.then(
@@ -64,39 +88,61 @@ function parseActionReceipt(
     command: ParticipationCommand,
 ): ReceivingActionReceipt {
     if (!value || typeof value !== "object") {
-        throw new Error("Invalid Receiving participation response.");
+        throw new Error("Invalid action receipt.");
     }
 
-    const receipt = value as Partial<ReceivingActionReceipt>;
+    const r = value as Partial<ReceivingActionReceipt>;
 
     if (
-        !isIdentity(receipt.identity) ||
-        !isIdentity(receipt.startIdentity) ||
-        typeof receipt.observation !== "string" ||
-        !/^-?\d+$/.test(receipt.observation) ||
-        receipt.persistence !== "PASS"
+        !isIdentity(r.identity) ||
+        !isIdentity(r.occurrenceIdentity) ||
+        typeof r.observation !== "string" ||
+        !/^-?\d+$/.test(r.observation) ||
+        r.persistence !== "PASS"
     ) {
-        throw new Error("Invalid Receiving participation response.");
+        throw new Error("Invalid action receipt.");
     }
 
-    if (command.kind === "start") {
+    if (command.kind === "create") {
         if (
-            receipt.status !== "OPEN" ||
-            receipt.identity !== receipt.startIdentity
+            r.identity !== r.occurrenceIdentity ||
+            r.status !== "READY"
         ) {
-            throw new Error("Invalid Receiving Start response.");
+            throw new Error("Invalid creation receipt.");
         }
     } else {
         if (
-            receipt.status !== "COMPLETED" ||
-            receipt.startIdentity !== command.identity ||
-            receipt.identity === receipt.startIdentity
+            r.occurrenceIdentity !== command.identity ||
+            r.identity === r.occurrenceIdentity
         ) {
-            throw new Error("Invalid Receiving Stop response.");
+            throw new Error("Invalid occurrence relationship.");
+        }
+
+        if (
+            (command.kind === "start" && r.status !== "RECEIVING") ||
+            (command.kind === "stop" &&
+                r.status !== "STOPPED" && r.status !== "CLOSED") ||
+            (command.kind === "close" && r.status !== "CLOSED")
+        ) {
+            throw new Error("Invalid participation state.");
         }
     }
 
-    return receipt as ReceivingActionReceipt;
+    const truck = r.truckEmission === null
+        ? null
+        : parseTruckEmission(r.truckEmission);
+
+    if (
+        (command.kind === "close") !== (truck !== null) ||
+        (truck && truck.identity !== r.identity)
+    ) {
+        throw new Error("Invalid finalized truck emission.");
+    }
+
+    return {
+        ...r,
+        truckEmission: truck,
+    } as ReceivingActionReceipt;
 }
 
 export function executeReceiving(
@@ -106,7 +152,6 @@ export function executeReceiving(
 export function executeReceiving(
     command: ReadCommand,
 ): Promise<unknown>;
-
 
 export async function executeReceiving(
     command: ReceivingCommand,
@@ -125,26 +170,35 @@ export async function executeReceiving(
         const { stdout } = await execute(executable, args, {
             encoding: "utf8",
             timeout: 15_000,
-            maxBuffer: 1024 * 1024,
+            maxBuffer: 8 * 1024 * 1024,
             windowsHide: true,
         });
+
         return JSON.parse(stdout);
     }
 
     return inSequence(async () => {
-        const workspace = await mkdtemp(join(tmpdir(), "outflo-receiving-"));
+        const workspace = await mkdtemp(
+            join(tmpdir(), "outflo-receiving-")
+        );
 
         try {
             const original = await readReceivingLog();
+
+            const trucks = await readReceivingTruckEmissions(
+                original[original.length - 1]?.identity ?? "0"
+            );
+
             const log = join(workspace, "receiving.bin");
-            const input = join(workspace, "emissions.json");
+            const input = join(workspace, "admissions.json");
+            const emitted = join(workspace, "truck-emissions.json");
 
             await writeFile(input, JSON.stringify(original), "utf8");
+            await writeFile(emitted, JSON.stringify(trucks), "utf8");
 
-            const restored = await invoke(["restore", log, input]) as {
-                count?: number;
-                verification?: string;
-            };
+            const restored = await invoke([
+                "restore", log, input,
+            ]) as { count?: number; verification?: string };
 
             if (
                 restored.count !== original.length ||
@@ -152,6 +206,8 @@ export async function executeReceiving(
             ) {
                 throw new Error("Machine reconstruction failed.");
             }
+
+            await invoke(["verify-truck-emissions", log, emitted]);
 
             switch (command.kind) {
                 case "population":
@@ -164,20 +220,33 @@ export async function executeReceiving(
                         throw new Error("Invalid identity.");
                     }
 
-                    return await invoke(["instrument", log, command.identity]);
+                    return await invoke([
+                        "instrument", log, command.identity,
+                    ]);
 
+                case "create":
                 case "start":
-                case "stop": {
-                    if (
-                        command.kind === "stop" &&
-                        !isIdentity(command.identity)
-                    ) {
-                        throw new Error("Invalid identity.");
-                    }
+                case "stop":
+                case "close": {
+                    let args: string[];
 
-                    const args = command.kind === "start"
-                        ? ["start-json", log]
-                        : ["stop-json", log, command.identity];
+                    if (command.kind === "create") {
+                        if (!/^\d{3}-\d{2}$/.test(command.reference)) {
+                            throw new Error("Invalid truck reference.");
+                        }
+
+                        args = ["create-json", log, command.reference];
+                    } else {
+                        if (!isIdentity(command.identity)) {
+                            throw new Error("Invalid occurrence identity.");
+                        }
+
+                        args = [
+                            `${command.kind}-json`,
+                            log,
+                            command.identity,
+                        ];
+                    }
 
                     const receipt = parseActionReceipt(
                         await invoke(args), command,
@@ -186,25 +255,45 @@ export async function executeReceiving(
                     const exported = await invoke(["emissions", log]);
 
                     if (!Array.isArray(exported)) {
-                        throw new Error("Invalid export.");
+                        throw new Error("Invalid Machine export.");
                     }
 
-                    const emissions = exported.map(parseEmission);
+                    const admissions = exported.map(parseEmission);
 
                     if (
-                        emissions.length !== original.length + 1 ||
-                        !original.every((r, i) => sameEmission(r, emissions[i]))
+                        admissions.length !== original.length + 1 ||
+                        !original.every(
+                            (record, index) =>
+                                sameEmission(record, admissions[index])
+                        )
                     ) {
                         throw new Error("Admission boundary mismatch.");
                     }
 
-                    const admitted = emissions[emissions.length - 1];
+                    const admitted = admissions[admissions.length - 1];
 
                     if (admitted.identity !== receipt.identity) {
-                        throw new Error("Identity mismatch.");
+                        throw new Error("Admission identity mismatch.");
                     }
 
-                    await commitReceivingLog(admitted);
+                    const nextTrucks = receipt.truckEmission
+                        ? [...trucks, receipt.truckEmission]
+                        : trucks;
+
+                    await writeFile(
+                        emitted,
+                        JSON.stringify(nextTrucks),
+                        "utf8",
+                    );
+
+                    await invoke([
+                        "verify-truck-emissions", log, emitted,
+                    ]);
+
+                    await commitReceivingLog(
+                        admitted,
+                        receipt.truckEmission,
+                    );
 
                     return receipt;
                 }
@@ -216,9 +305,7 @@ export async function executeReceiving(
             );
 
             throw new Error(
-                command.kind === "start" || command.kind === "stop"
-                    ? "Action not confirmed. Review records before retrying."
-                    : "Receiving Machine read failed."
+                "Receiving operation not confirmed. Refresh records."
             );
         } finally {
             await rm(workspace, {

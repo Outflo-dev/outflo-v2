@@ -1,0 +1,59 @@
+/* ==========================================================
+   OUTFLŌ — LOGISTICS / RECEIVING
+
+   File: src/compositions/logistics/receiving/occurrence/internal/instrument/ReceivingCloseControl.module.css
+
+   PROVENANCE
+   Stamped UTC:
+     2026-12-21T00:10:25.358Z
+
+   Outflō Temporal Coordinate:
+     850326430553961007531599370178
+
+   Reference:
+     1958-01-01 00:00:00 TAI
+
+   Source:
+     Outflō Clock Definition v1
+     Rust Machine — verified source observation
+
+   OWNERSHIP
+   Outflō — Receiving Closure Visuals
+
+   ========================================================== */
+
+.close {
+    width: 100%;
+    min-height: 3.25rem;
+    border-radius: 0.85rem;
+    border: 1px solid var(--color-accent-secondary);
+    background: var(--color-card-surface);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.panel {
+    padding: 1rem;
+    border: 1px solid var(--color-card-border);
+    border-radius: 0.85rem;
+    background: var(--color-card-surface);
+}
+
+.panel h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+}
+
+.panel p {
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+}

@@ -1,0 +1,65 @@
+/* ==========================================================
+   OUTFLŌ — LOGISTICS / RECEIVING
+
+   File: src/compositions/logistics/receiving/create/internal/form/ReceivingCreateForm.module.css
+
+   PROVENANCE
+   Stamped UTC:
+     2026-12-21T00:10:25.358Z
+
+   Outflō Temporal Coordinate:
+     850326430553961007531599370178
+
+   Reference:
+     1958-01-01 00:00:00 TAI
+
+   Source:
+     Outflō Clock Definition v1
+     Rust Machine — verified source observation
+
+   OWNERSHIP
+   Outflō — Receiving Creation Form Visuals
+
+   ========================================================== */
+
+.form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 1.5rem;
+}
+
+.fields {
+    display: grid;
+    gap: 0.65rem;
+    margin-top: 1rem;
+}
+
+.fields label {
+    font-size: 0.9rem;
+    color: var(--color-text-primary);
+}
+
+.fields input {
+    width: 100%;
+    min-height: 3.3rem;
+    box-sizing: border-box;
+    border: 1px solid var(--color-card-border);
+    border-radius: 0.7rem;
+    background: var(--color-card-surface);
+    color: var(--color-text-primary);
+    padding: 0.85rem;
+    font: inherit;
+    font-size: 1.15rem;
+    margin-bottom: 0.8rem;
+}
+
+.fields input:focus {
+    outline: 1px solid var(--color-accent-primary);
+}
+
+.note {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--color-text-secondary);
+}
